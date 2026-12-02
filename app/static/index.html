@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kézírott Számjegy- és Képletfelismerő | Python & ML Projekt</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX matematikai képletmegjelenítéshez -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+
+    <!-- Saját CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- Fejléc -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <div class="logo-icon">∑</div>
+                <div>
+                    <h1>Kézírott Számjegy- és Képletfelismerő</h1>
+                    <p class="subtitle">Python Gépi Tanulási Projekt (MNIST &bull; CNN vs. SGDClassifier &bull; SymPy)</p>
+                </div>
+            </div>
+            <div class="badge-group">
+                <span class="badge badge-pytorch">PyTorch CNN</span>
+                <span class="badge badge-sklearn">Scikit-Learn SGD</span>
+                <span class="badge badge-local">100% Lokális ML</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Fő tartalom -->
+    <main class="main-container">
+        
+        <!-- Bal oszlop: Rajzvászon -->
+        <section class="card canvas-section">
+            <div class="card-header">
+                <h2><span class="icon">✏️</span> Rajztábla</h2>
+                <div class="canvas-header-tools">
+                    <label class="toggle-switch" title="Automatikus felismerés rajzolás után">
+                        <input type="checkbox" id="realtimeToggle" checked>
+                        <span class="slider"></span>
+                        <span class="toggle-label">Élő felismerés</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="paintCanvas" width="600" height="340"></canvas>
+                <div class="canvas-grid-hint">Rajzolj ide számokat (0-9), műveleteket (+, -, *, /, =), zárójeleket ([, ]) vagy változót (x, y)</div>
+            </div>
+
+            <!-- Rajzeszközök eszköztár -->
+            <div class="canvas-toolbar">
+                <div class="tool-group">
+                    <button id="btnPen" class="btn btn-tool active" title="Ceruza">🖊️ Toll</button>
+                    <button id="btnEraser" class="btn btn-tool" title="Radír">🧹 Radír</button>
+                </div>
+
+                <div class="tool-group slider-group">
+                    <span class="slider-label">Vastagság:</span>
+                    <input type="range" id="lineWidth" min="6" max="28" value="14">
+                    <span id="widthValue" class="slider-val">14px</span>
+                </div>
+
+                <div class="tool-group action-buttons">
+                    <button id="btnUndo" class="btn btn-secondary" title="Visszavonás">↩️ Vissza</button>
+                    <button id="btnClear" class="btn btn-secondary" title="Vászon törlése">🗑️ Törlés</button>
+                    <button id="btnRecognize" class="btn btn-primary">⚡ Felismerés</button>
+                </div>
+            </div>
+
+            <!-- Gyors teszt minta gombok -->
+            <div class="presets-area">
+                <span class="presets-title">Gyors minták felrajzolása:</span>
+                <button class="btn btn-chip" data-text="7">Szám: 7</button>
+                <button class="btn btn-chip" data-text="2 + 5 * 3">Kifejezés: 2+5*3</button>
+                <button class="btn btn-chip" data-text="2x + 4 = 10">Egyenlet: 2x+4=10</button>
+                <button class="btn btn-chip" data-text="[ [ 1 , 2 ] , [ 3 , 4 ] ]">Mátrix: 2x2</button>
+            </div>
+        </section>
+
+        <!-- Jobb oszlop: Eredmények és Fülek -->
+        <section class="card results-section">
+            <div class="tabs-nav">
+                <button class="tab-btn active" data-tab="tab-solution">PhotoMath Megoldás</button>
+                <button class="tab-btn" data-tab="tab-comparison">Modellek Összehasonlítása</button>
+                <button class="tab-btn" data-tab="tab-benchmark">Teljesítménymutatók</button>
+            </div>
+
+            <div class="tab-content-area">
+                
+                <!-- 1. FÜL: PhotoMath Megoldás -->
+                <div id="tab-solution" class="tab-pane active">
+                    <div class="active-model-select">
+                        <label for="activeModel">Aktív modell:</label>
+                        <select id="activeModel" class="form-select">
+                            <option value="cnn" selected>ConvNet (CNN) - Legpontosabb</option>
+                            <option value="sgd">SGDClassifier + StandardScaler (Scikit-Learn)</option>
+                        </select>
+                    </div>
+
+                    <!-- Felismert képlet -->
+                    <div class="result-block">
+                        <div class="block-title">Felismert Matematikai Kifejezés:</div>
+                        <div id="latexInput" class="math-display">
+                            <span class="placeholder-text">Rajzolj valamit a bal oldali táblára...</span>
+                        </div>
+                    </div>
+
+                    <!-- Kiszámolt / Megoldott eredmény -->
+                    <div class="result-block highlight-block">
+                        <div class="block-title">Számított Eredmény (SymPy Motor):</div>
+                        <div id="latexOutput" class="math-display-large">
+                            <span class="placeholder-text">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Levezetési lépések -->
+                    <div class="result-block">
+                        <div class="block-title">Levezetési lépések & Részletek:</div>
+                        <ul id="solutionSteps" class="steps-list">
+                            <li class="placeholder-step">A levezetési lépések itt jelennek meg.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Szegmentált karakterek előnézete -->
+                    <div class="result-block">
+                        <div class="block-title">Detektált Szimbólumok & Konfidencia:</div>
+                        <div id="symbolBadges" class="symbol-badges-container">
+                            <span class="placeholder-text">Nincs detektált szimbólum</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. FÜL: Több Modell Összehasonlítása -->
+                <div id="tab-comparison" class="tab-pane">
+                    <p class="tab-desc">A rajzolt kifejezést mindkét modell egymással párhuzamosan osztályozza:</p>
+                    
+                    <div class="models-grid" id="modelsGrid">
+                        <!-- CNN Kártya -->
+                        <div class="model-card cnn-card">
+                            <div class="model-badge">PyTorch</div>
+                            <h3>ConvNet (CNN)</h3>
+                            <div class="model-pred-char" id="cnnPred">-</div>
+                            <div class="model-stat">Konfidencia: <strong id="cnnConf">-</strong></div>
+                            <div class="model-stat">Késleltetés: <span id="cnnLatency">-</span></div>
+                        </div>
+
+                        <!-- SGD Kártya -->
+                        <div class="model-card sgd-card">
+                            <div class="model-badge">Scikit-Learn</div>
+                            <h3>SGDClassifier</h3>
+                            <div class="model-pred-char" id="sgdPred">-</div>
+                            <div class="model-stat">Konfidencia: <strong id="sgdConf">-</strong></div>
+                            <div class="model-stat">Késleltetés: <span id="sgdLatency">-</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Top-3 előrejelzések és eloszlás -->
+                    <div class="result-block mt-3">
+                        <div class="block-title">Legvalószínűbb Szimbólumok Eloszlása (Top 3):</div>
+                        <div id="top3Bars" class="top3-container">
+                            <span class="placeholder-text">Rajzolj egy szimbólumot a vizsgálathoz.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. FÜL: Benchmark & Metrikák (A Beadandóhoz) -->
+                <div id="tab-benchmark" class="tab-pane">
+                    <p class="tab-desc">A modellek összehasonlító értékelése a teszt adathalmazon:</p>
+                    
+                    <table class="metrics-table">
+                        <thead>
+                            <tr>
+                                <th>Modell Neve</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1-Score</th>
+                                <th>Méret</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metricsTableBody">
+                            <tr>
+                                <td><strong>ConvNet (CNN)</strong></td>
+                                <td><span class="badge-success">Betöltés...</span></td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                                <td>-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="chart-gallery">
+                        <div class="chart-card">
+                            <h4>Összehasonlító Diagram</h4>
+                            <img src="/assets/model_comparison.png" alt="Modell összehasonlítás" onerror="this.parentElement.innerHTML='<p class=\'chart-fallback\'>A grafikonok a modellek betanítása után automatikusan megjelennek ide.</p>'">
+                        </div>
+                        <div class="chart-card">
+                            <h4>CNN Konfúziós Mátrix</h4>
+                            <img src="/assets/confusion_matrix_cnn.png" alt="CNN Konfúziós mátrix" onerror="this.parentElement.innerHTML='<p class=\'chart-fallback\'>A konfúziós mátrix a tanítás után generálódik.</p>'">
+                        </div>
+                        <div class="chart-card">
+                            <h4>SGDClassifier Konfúziós Mátrix</h4>
+                            <img src="/assets/confusion_matrix_sgd.png" alt="SGD Konfúziós mátrix" onerror="this.parentElement.innerHTML='<p class=\'chart-fallback\'>A konfúziós mátrix a tanítás után generálódik.</p>'">
+                        </div>
+                        <div class="chart-card">
+                            <h4>Tanulási Görbe (CNN vs. SGD)</h4>
+                            <img src="/assets/learning_curves.png" alt="Tanulási görbék" onerror="this.parentElement.innerHTML='<p class=\'chart-fallback\'>A tanulási görbék a tanítás után generálódnak.</p>'">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- JS Fájlok -->
+    <script src="/static/js/canvas.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
