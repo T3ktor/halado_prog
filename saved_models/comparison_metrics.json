@@ -1,0 +1,21 @@
+{
+    "ConvNet (CNN)": {
+        "accuracy": 98.36,
+        "precision": 98.34,
+        "recall": 98.31,
+        "f1_score": 98.32,
+        "train_time_sec": 39.6,
+        "inference_time_ms": 0.079,
+        "size_kb": 1659.2
+    },
+    "SGDClassifier (Scikit-Learn)": {
+        "accuracy": 84.1,
+        "precision": 84.41,
+        "recall": 83.96,
+        "f1_score": 84.08,
+        "cv_accuracy_3fold": 83.85,
+        "train_time_sec": 10.12,
+        "inference_time_ms": 0.003,
+        "size_kb": 78.5
+    }
+}
